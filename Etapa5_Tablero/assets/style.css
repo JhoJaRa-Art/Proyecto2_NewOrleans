@@ -1,0 +1,153 @@
+/* Airbnb New Orleans | Etapa 5
+*/
+:root {
+  --fondo: #F4F7FB;
+  --blanco: #FFFFFF;
+  --tinta: #1E293B;
+  --tinta-2: #64748B;
+  --borde: #D9E2EC;
+  --azul: #2F6FED;
+  --azul-2: #5D8FF0;
+  --azul-claro: #EEF4FF;
+  --verde: #13866A;
+  --rojo: #B93C4B;
+  --sombra: 0 1px 3px rgba(15,23,42,.05);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.5;
+}
+
+.dashboard-container {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px 26px 40px;
+  min-height: 100vh;
+}
+
+.dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.dashboard-title { font-size: 30px; font-weight: 700; margin: 0; letter-spacing: -.5px; }
+.dashboard-subtitle { font-size: 12px; color: var(--tinta-2); margin: 5px 0 0; }
+.header-tag {
+  background: #E8F0FF;
+  border: 1px solid #BED2FA;
+  border-radius: 9px;
+  padding: 9px 20px;
+  color: var(--azul);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Pestañas funcionales de dcc.Tabs */
+.dashboard-tabs { margin-bottom: 18px; }
+.dashboard-tabs .tab {
+  background: transparent !important;
+  color: var(--tinta-2) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--borde) !important;
+  padding: 13px 18px !important;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dashboard-tabs .tab--selected {
+  color: var(--tinta) !important;
+  border-bottom: 3px solid var(--azul) !important;
+  font-weight: 700;
+}
+.dashboard-tabs .tab:hover { color: var(--azul) !important; }
+
+.business-question {
+  background: var(--azul-claro);
+  border-left: 4px solid var(--azul);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.business-question h2 { font-size: 14px; margin: 0 0 5px; }
+.business-question p { font-size: 12px; color: #475569; margin: 0; }
+
+.card {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: var(--sombra);
+  padding: 16px;
+  min-width: 0;
+}
+.card-title { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+.card-subtitle { font-size: 12px; color: var(--tinta-2); margin: 0 0 8px; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
+.kpi-label { font-size: 13px; font-weight: 700; }
+.kpi-value { font-size: 27px; line-height: 1.2; font-weight: 700; margin: 9px 0 6px; }
+.kpi-description { font-size: 11px; color: var(--tinta-2); }
+
+.filter-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; align-items: end; }
+.form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.form-field { min-width: 0; }
+.form-field label, .filter-label { display: block; color: #475569; font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+.form-field input, .form-field select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: var(--blanco);
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--tinta);
+}
+.form-field input:focus, .form-field select:focus { outline: 2px solid #BED2FA; border-color: var(--azul); }
+
+.chart-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 18px 0; }
+.full-width { grid-column: 1 / -1; }
+.chart-card { overflow: hidden; }
+.chart-card .js-plotly-plot { width: 100%; }
+
+.action-button {
+  border: 0;
+  border-radius: 8px;
+  background: var(--azul);
+  color: white;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 11px 18px;
+}
+.action-button:hover { background: #2357C9; }
+.action-button:disabled { background: #A1AFCA; cursor: not-allowed; }
+
+.result-box { background: #F7FAFF; border: 1px solid #D6E4FE; border-radius: 10px; padding: 20px; }
+.result-value { font-size: 32px; font-weight: 700; margin: 5px 0; }
+.result-caption, .helper-text { color: var(--tinta-2); font-size: 12px; }
+.positive { color: var(--verde); }
+.negative { color: var(--rojo); }
+
+.dashboard-footer { border-top: 1px solid var(--borde); color: #94A3B8; font-size: 11px; margin-top: 24px; padding-top: 12px; }
+
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  .dashboard-container { padding: 16px 12px 28px; }
+  .dashboard-title { font-size: 24px; }
+  .kpi-grid, .filter-grid, .form-grid, .chart-grid { grid-template-columns: 1fr; }
+  .dashboard-tabs .tab { padding: 11px 8px !important; font-size: 11px; }
+  .card { padding: 13px; }
+  .result-value { font-size: 28px; }
+}
