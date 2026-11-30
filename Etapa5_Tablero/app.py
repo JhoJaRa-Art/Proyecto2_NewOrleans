@@ -1,4 +1,4 @@
-"""Airbnb New Orleans — Etapa 5. Applicacion
+"""Airbnb New Orleans — Etapa 5: tablero
 """
 from pathlib import Path
 
@@ -7,8 +7,10 @@ from dash import Dash, Input, Output, State, dcc, html
 
 from componentes.graficas import (
     cargar_datos, filtrar_datos, indicadores,
-    grafico_precio_barrio, grafico_precio_capacidad, grafico_precio_habitacion,)
+    grafico_precio_barrio, grafico_precio_capacidad, grafico_precio_habitacion,
+)
 from componentes.prediccion_precio import cargar_modelo, predecir_precio
+from componentes.prediccion_simplificada import preparar_entrada_simplificada
 
 BASE = Path(__file__).resolve().parent
 RAIZ = BASE.parent
@@ -57,42 +59,23 @@ def campo_opciones(etiqueta, id_campo, columna):
     ], className="form-field")
 
 
-# Pestaña 1 
-nombres_numericos = [
-    ("Guest capacity", "accommodates", 1, 30, 1),
-    ("Bedrooms", "bedrooms", 0, 30, 1),
-    ("Beds", "beds", 0, 60, 1),
-    ("Bathrooms", "bathrooms", 0, 30, 0.5),
-    ("Minimum nights", "minimum_nights", 1, None, 1),
-    ("Availability (days/year)", "availability_365", 0, 365, 1),
-    ("Estimated occupancy (days/year)", "estimated_occupancy_l365d", 0, 365, 1),
-    ("Number of reviews", "number_of_reviews", 0, None, 1),
-    ("Latitude", "latitude", -90, 90, 0.000001),
-    ("Longitude", "longitude", -180, 180, 0.000001),
-]
-
+# Pestaña 1 — cinco entradas visibles; los otros diez campos se estiman
+# con medianas/modas del grupo comparable de la base del TEC.
 pestana_precio = html.Div([
     pregunta("What is the appropriate nightly price for this listing?",
-             "Enter the listing characteristics and select Predict. All fields are required. "
-             "Predictions are indicative, not guaranteed market prices."),
+             "Enter five property characteristics. Remaining model inputs are "
+             "filled with representative values from comparable listings; "
+             "the result is an indicative estimate, not a personalized quote."),
     html.Div([
         html.Div([
             html.H3("Property details", className="card-title"),
-            html.P("Use actual listing characteristics. Availability and occupancy are not interchangeable.",
-                   className="card-subtitle"),
+            html.P("Only five inputs are required.", className="card-subtitle"),
             html.Div([
-                campo_opciones("Source", "pred-source", "source"),
+                campo_opciones("Neighborhood", "pred-neighbourhood_agrupado", "neighbourhood_agrupado"),
                 campo_opciones("Room type", "pred-room_type", "room_type"),
-                campo_opciones("Property type", "pred-property_type_agrupado", "property_type_agrupado"),
-                campo_opciones("Neighborhood group", "pred-neighbourhood_agrupado", "neighbourhood_agrupado"),
-                html.Div([
-                    html.Label("Superhost status", htmlFor="pred-host_is_superhost"),
-                    dcc.Dropdown(id="pred-host_is_superhost", options=[
-                        {"label": "Yes", "value": 1}, {"label": "No", "value": 0}
-                    ], placeholder="Select an option", clearable=True),
-                ], className="form-field"),
-                *[campo_numero(etiqueta, f"pred-{col}", minimo, maximo, paso)
-                  for etiqueta, col, minimo, maximo, paso in nombres_numericos],
+                campo_numero("Guest capacity", "pred-accommodates", 1, 30, 1),
+                campo_numero("Bedrooms", "pred-bedrooms", 0, 30, 1),
+                campo_numero("Bathrooms", "pred-bathrooms", 0, 30, 0.5),
             ], className="form-grid"),
             html.Br(),
             html.Button("Predict nightly price", id="boton-predecir", n_clicks=0,
@@ -102,15 +85,15 @@ pestana_precio = html.Div([
             html.H3("Price estimation", className="card-title"),
             html.Div(id="pred-resultado", children="Complete the form to see a prediction.",
                      className="result-box"),
-            html.P("Model: multiple_model_final (TEC). Trained on a dataset that includes "
-                   "imputed prices. Model accuracy is limited; interpret estimates cautiously.",
+            html.P("Model: multiple_model_final (TEC), unchanged. Training includes imputed prices. "
+                   "Prediction depends on segment-based assumptions and has limited precision.",
                    className="helper-text"),
         ], className="card"),
     ], className="chart-grid"),
 ])
 
 
-# Pestaña 2
+# Pestaña 2 — los filtros afectan simultáneamente indicadores y figuras.
 pestana_insights = html.Div([
     pregunta("Which listing characteristics are associated with nightly prices?",
              "Choose neighborhood and room type; indicators and all three charts update automatically. "
@@ -149,7 +132,7 @@ pestana_insights = html.Div([
 ])
 
 
-# Pestaña 3
+# Pestaña 3 — pendiente hasta recibir artefactos y contrato de variables de 4b.
 pestana_clasificacion = html.Div([
     pregunta("Is this listing recommended?",
              "Classification will be activated after validating the neural-network model "
@@ -205,36 +188,43 @@ def actualizar_insights(barrio, tipo_habitacion):
     )
 
 
-categoricas = ["source", "room_type", "property_type_agrupado", "neighbourhood_agrupado"]
-numericas = [n[1] for n in nombres_numericos] + ["host_is_superhost"]
-orden_campos = categoricas + numericas
-
-
 @app.callback(
     Output("pred-resultado", "children"),
     Input("boton-predecir", "n_clicks"),
-    *[State(f"pred-{nombre}", "value") for nombre in orden_campos],
+    State("pred-neighbourhood_agrupado", "value"),
+    State("pred-room_type", "value"),
+    State("pred-accommodates", "value"),
+    State("pred-bedrooms", "value"),
+    State("pred-bathrooms", "value"),
     prevent_initial_call=True,
 )
-def actualizar_prediccion(n_clicks, *valores):
-    entrada = dict(zip(orden_campos, valores))
-    faltantes = [nombre for nombre, valor in entrada.items() if valor is None or valor == ""]
-    if faltantes:
-        return f"Complete the required fields: {', '.join(faltantes)}"
+def actualizar_prediccion(n_clicks, barrio, tipo, huespedes, habitaciones, banos):
     try:
-        modelo = cargar_modelo()  # solo al solicitar una predicción
+        entrada, supuestos, segmento, n = preparar_entrada_simplificada(
+            df, barrio, tipo, huespedes, habitaciones, banos
+        )
+        modelo = cargar_modelo()
         precio = predecir_precio(modelo, entrada)
         if not pd.notna(precio) or precio <= 0:
-            return "The model returned an invalid/non-positive price. Review the inputs; no usable estimate is available."
+            return "No usable price estimate was returned. Review the inputs."
+        detalles = ", ".join(f"{campo}: {valor}" for campo, valor in supuestos.items())
         return html.Div([
             html.Div(f"${precio:,.2f} USD", className="result-value"),
-            html.Div("Estimated nightly price · interpret as an indicative estimate", className="result-caption"),
+            html.Div("Indicative nightly price · model unchanged", className="result-caption"),
+            html.P(f"Reference: {segmento} ({n} listings).", className="helper-text"),
+            html.Details([
+                html.Summary("View assumed values (not user-provided)"),
+                html.P(detalles, className="helper-text"),
+                html.P("Coordinates, occupancy, reviews and other attributes are "
+                       "segment references, not facts about your specific property.",
+                       className="helper-text"),
+            ]),
         ])
     except (FileNotFoundError, ValueError, TypeError, KeyError) as error:
         return f"Unable to calculate prediction: {error}"
     except Exception:
-        return "The prediction could not be completed. Check model compatibility and server logs."
+        return "Prediction failed. Check model compatibility and server logs."
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="127.0.0.1", port=8050)
+    app.run(debug=False, host="127.0.0.1", port=8050)
