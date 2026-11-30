@@ -13,13 +13,12 @@ from componentes.prediccion_precio import cargar_modelo, predecir_precio
 from componentes.prediccion_simplificada import preparar_entrada_simplificada
 
 BASE = Path(__file__).resolve().parent
-RAIZ = BASE.parent
-RUTA_DATOS = RAIZ / "Etapa2_Limpieza" / "resultados" / "airbnb_limpio_final.csv"
+RUTA_DATOS = BASE / "datos" / "airbnb_limpio_final.csv"
 
 # No alteramos la metodología ni el modelo del TEC.
 df = cargar_datos(RUTA_DATOS)
 app = Dash(__name__, title="Airbnb New Orleans | Analytics")
-server = app.server  # Para Gunicorn / Docker posteriormente.
+server = app.server
 
 
 def opciones(columna):
