@@ -11,6 +11,7 @@ from componentes.graficas import (
 )
 from componentes.prediccion_precio import cargar_modelo, predecir_precio
 from componentes.prediccion_simplificada import preparar_entrada_simplificada
+from componentes.clasificacion import (preparar_entrada_clasificacion, predecir_recomendacion)
 
 BASE = Path(__file__).resolve().parent
 RUTA_DATOS = BASE / "datos" / "airbnb_limpio_final.csv"
@@ -131,18 +132,116 @@ pestana_insights = html.Div([
 ])
 
 
-# Pestaña 3 — pendiente hasta recibir artefactos y contrato de variables de 4b.
+
+# ============================================================
+# PESTAÑA 3 — LISTING RECOMMENDATION
+# ============================================================
+
 pestana_clasificacion = html.Div([
-    pregunta("Is this listing recommended?",
-             "Classification will be activated after validating the neural-network model "
-             "and its preprocessing files from Stage 4b."),
+
+    pregunta(
+        "Is this Airbnb listing recommended?",
+        "Enter the listing characteristics to evaluate "
+        "the probability of recommendation using the "
+        "neural network developed in Stage 4b. "
+        "Missing model inputs are estimated using "
+        "comparable listings."
+    ),
+
     html.Div([
-        html.H3("Listing Recommendation", className="card-title"),
-        html.P("The classification model is being finalized by the team. "
-               "No simulated recommendation is displayed.", className="helper-text"),
-        html.Div("Model integration pending", className="result-box"),
-    ], className="card"),
+
+        # FORMULARIO
+        html.Div([
+
+            html.H3(
+                "Listing details",
+                className="card-title"
+            ),
+
+            html.P(
+                "Enter the property characteristics "
+                "and its nightly price.",
+                className="card-subtitle"
+            ),
+
+            html.Div([
+
+                campo_opciones(
+                    "Neighborhood",
+                    "clas-barrio",
+                    "neighbourhood_agrupado"
+                ),
+
+                campo_opciones(
+                    "Room type",
+                    "clas-tipo",
+                    "room_type"
+                ),
+
+                campo_numero(
+                    "Guest capacity",
+                    "clas-capacidad",
+                    1, 16, 1
+                ),
+
+                campo_numero(
+                    "Bedrooms",
+                    "clas-habitaciones",
+                    0, 10, 1
+                ),
+
+                campo_numero(
+                    "Bathrooms",
+                    "clas-banos",
+                    0, 8, 0.5
+                ),
+
+                campo_numero(
+                    "Nightly price (USD)",
+                    "clas-precio",
+                    1, None, 1
+                ),
+
+            ], className="form-grid"),
+
+            html.Br(),
+
+            html.Button(
+                "Evaluate listing",
+                id="boton-clasificar",
+                n_clicks=0,
+                className="action-button"
+            ),
+
+        ], className="card"),
+
+        # RESULTADOS
+        html.Div([
+
+            html.H3(
+                "Listing evaluation",
+                className="card-title"
+            ),
+
+            html.Div(
+                id="clas-resultado",
+                children="Complete the form to evaluate the listing.",
+                className="result-box"
+            ),
+
+            html.P(
+                "Model: Neural network (Uniandes, Stage 4b). "
+                "The result is based on the model's defined "
+                "recommendation criteria and estimated inputs.",
+                className="helper-text"
+            ),
+
+        ], className="card"),
+
+    ], className="chart-grid"),
+
 ])
+
 
 app.layout = html.Div([
     html.Div([
@@ -223,6 +322,128 @@ def actualizar_prediccion(n_clicks, barrio, tipo, huespedes, habitaciones, banos
         return f"Unable to calculate prediction: {error}"
     except Exception:
         return "Prediction failed. Check model compatibility and server logs."
+
+
+# ============================================================
+# CALLBACK — CLASIFICACIÓN DE ALOJAMIENTOS
+# ============================================================
+
+@app.callback(
+    Output("clas-resultado", "children"),
+    Input("boton-clasificar", "n_clicks"),
+    State("clas-barrio", "value"),
+    State("clas-tipo", "value"),
+    State("clas-capacidad", "value"),
+    State("clas-habitaciones", "value"),
+    State("clas-banos", "value"),
+    State("clas-precio", "value"),
+    prevent_initial_call=True
+)
+def actualizar_clasificacion(
+    n_clicks,
+    barrio,
+    tipo,
+    capacidad,
+    habitaciones,
+    banos,
+    precio
+):
+
+    try:
+
+        # Validar campos obligatorios
+        valores = [
+            barrio, tipo, capacidad,
+            habitaciones, banos, precio
+        ]
+
+        if any(valor is None for valor in valores):
+            return "Please complete all required fields."
+
+        # Preparar los datos para la red neuronal
+        entrada, supuestos, segmento, n = (
+            preparar_entrada_clasificacion(
+                df=df,
+                barrio=barrio,
+                tipo=tipo,
+                capacidad=capacidad,
+                habitaciones=habitaciones,
+                banos=banos,
+                precio=precio
+            )
+        )
+
+        # Ejecutar el modelo 4b
+        resultado = predecir_recomendacion(entrada)
+
+        probabilidad = resultado["probabilidad"] * 100
+        umbral = resultado["umbral"] * 100
+        recomendado = resultado["recomendado"]
+
+        # Interpretación
+        if recomendado:
+            clasificacion = "Recommended"
+        else:
+            clasificacion = "Not recommended"
+
+        detalles = ", ".join(
+            f"{campo}: {valor}"
+            for campo, valor in supuestos.items()
+        )
+
+        return html.Div([
+
+            html.Div(
+                clasificacion,
+                className="result-value"
+            ),
+
+            html.Div(
+                f"Model score: {probabilidad:.2f}%",
+                className="result-caption"
+            ),
+
+            html.P(
+                f"Decision threshold: {umbral:.2f}%",
+                className="helper-text"
+            ),
+
+            html.P(
+                f"Reference: {segmento} ({n} listings).",
+                className="helper-text"
+            ),
+
+            html.Details([
+
+                html.Summary(
+                    "View assumed model inputs"
+                ),
+
+                html.P(
+                    detalles,
+                    className="helper-text"
+                )
+
+            ]),
+
+            html.P(
+                "This classification is a statistical "
+                "estimate, not a guarantee of listing quality.",
+                className="helper-text"
+            )
+
+        ])
+
+    except Exception as error:
+
+        print(
+            f"Classification error: {error}"
+        )
+
+        return (
+            "Unable to evaluate listing. "
+            f"Details: {error}"
+        )
 
 
 if __name__ == "__main__":
