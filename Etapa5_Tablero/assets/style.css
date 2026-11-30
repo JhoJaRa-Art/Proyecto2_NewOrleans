@@ -1,3 +1,4 @@
+
 /* Airbnb New Orleans | Etapa 5
 */
 :root {
@@ -150,4 +151,37 @@ body {
   .dashboard-tabs .tab { padding: 11px 8px !important; font-size: 11px; }
   .card { padding: 13px; }
   .result-value { font-size: 28px; }
+}
+
+/* Logos institucionales en el encabezado */
+
+.university-logos {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.university-logos img.university-logo {
+    width: auto !important;
+    height: 32px !important;
+    max-width: 90px !important;
+    max-height: 32px !important;
+    object-fit: contain;
+}
+
+/* Ajuste para pantallas pequeñas */
+
+@media (max-width: 640px) {
+    .university-logos {
+        justify-content: flex-start;
+        gap: 10px;
+    }
+
+    .university-logos img.university-logo {
+        height: 26px !important;
+        max-height: 26px !important;
+        max-width: 75px !important;
+    }
 }

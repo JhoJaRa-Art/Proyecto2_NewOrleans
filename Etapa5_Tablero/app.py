@@ -138,25 +138,21 @@ pestana_insights = html.Div([
 # ============================================================
 
 pestana_clasificacion = html.Div([
-
-    pregunta(
-        "Is this Airbnb listing recommended?",
-        "Enter the listing characteristics to evaluate "
-        "the probability of recommendation using the "
-        "neural network developed in Stage 4b. "
-        "Missing model inputs are estimated using "
-        "comparable listings."
-    ),
+    
+        pregunta(
+        "Is this Airbnb listing a good option for travelers?",
+        "Evaluate a listing using the recommendation model "
+        "developed in Stage 4b. The recommendation criteria "
+        "consider availability, guest ratings, review history "
+        "and nightly price. The model estimates whether the "
+        "listing belongs to the recommended category."),
 
     html.Div([
 
         # FORMULARIO
         html.Div([
 
-            html.H3(
-                "Listing details",
-                className="card-title"
-            ),
+            html.H3("Listing details",className="card-title"),
 
             html.P(
                 "Enter the property characteristics "
@@ -245,19 +241,35 @@ pestana_clasificacion = html.Div([
 
 app.layout = html.Div([
     html.Div([
-        html.Div([
-            html.H1("Airbnb New Orleans", className="dashboard-title"),
-            html.P("Pricing & Listing Analytics Dashboard", className="dashboard-subtitle"),
-        ]),
-        html.Div("Market Intelligence", className="header-tag"),
-    ], className="dashboard-header"),
+    html.Div([
+        html.H1("Airbnb New Orleans", className="dashboard-title"),
+        html.P(
+            "Pricing & Listing Analytics Dashboard",
+            className="dashboard-subtitle"
+        ),
+    ]),
+
+    html.Div([
+        html.Img(
+            src=app.get_asset_url("logo_uniandes.webp"),
+            alt="Universidad de los Andes",
+            className="university-logo"
+        ),
+        html.Img(
+            src=app.get_asset_url("logo_tec.svg"),
+            alt="Tecnológico de Monterrey",
+            className="university-logo"
+        ),
+    ], className="university-logos"),
+
+], className="dashboard-header"),
     dcc.Tabs(id="tabs-negocio", value="precio", className="dashboard-tabs", children=[
         dcc.Tab(label="1. Price Prediction", value="precio", className="tab",
                 selected_className="tab--selected", children=pestana_precio),
         dcc.Tab(label="2. Pricing Insights", value="insights", className="tab",
                 selected_className="tab--selected", children=pestana_insights),
-        dcc.Tab(label="3. Listing Recommendation", value="clasificacion", className="tab",
-                selected_className="tab--selected", children=pestana_clasificacion),
+        dcc.Tab(label="3. Listing Recommendation",value="clasificacion",className="tab",
+                selected_className="tab--selected",children=pestana_clasificacion),
     ]),
     html.Div("Airbnb New Orleans · Stage 5 Dashboard · Data: Inside Airbnb / TEC processed dataset",
              className="dashboard-footer"),
@@ -382,7 +394,7 @@ def actualizar_clasificacion(
 
         # Interpretación
         if recomendado:
-            clasificacion = "Recommended"
+            clasificacion = "Recommended listing"
         else:
             clasificacion = "Not recommended"
 
@@ -391,6 +403,8 @@ def actualizar_clasificacion(
             for campo, valor in supuestos.items()
         )
 
+        
+        
         return html.Div([
 
             html.Div(
@@ -404,31 +418,57 @@ def actualizar_clasificacion(
             ),
 
             html.P(
-                f"Decision threshold: {umbral:.2f}%",
+                f"Classification threshold: {umbral:.2f}%",
+                className="helper-text"
+            ),
+
+            html.Hr(),
+
+            html.H4("Recommendation criteria"),
+
+            html.Ul([
+                html.Li("Listing availability"),
+                html.Li("Guest ratings"),
+                html.Li("Established review history"),
+                html.Li("Nightly price relative to the average")
+            ]),
+
+            html.P(
+                "The model evaluates whether the listing "
+                "belongs to the recommended category "
+                "defined in Stage 4b.",
                 className="helper-text"
             ),
 
             html.P(
-                f"Reference: {segmento} ({n} listings).",
+                f"Reference segment: {segmento} ({n} listings).",
                 className="helper-text"
             ),
 
             html.Details([
 
                 html.Summary(
-                    "View assumed model inputs"
+                    "View automatically assumed characteristics"
                 ),
 
                 html.P(
                     detalles,
+                    className="helper-text"
+                ),
+
+                html.P(
+                    "These values are estimated from comparable "
+                    "listings and may differ from the actual "
+                    "property characteristics.",
                     className="helper-text"
                 )
 
             ]),
 
             html.P(
-                "This classification is a statistical "
-                "estimate, not a guarantee of listing quality.",
+                "This is a model-based recommendation, not "
+                "a guarantee of guest satisfaction or current "
+                "booking availability.",
                 className="helper-text"
             )
 
